@@ -21,6 +21,9 @@
 * **Расходы на ТСПУ и фильтрацию трафика (2027–2029, ~60 млрд ₽ / ~19,9 млрд ₽ в год):** [Forbes — «Двойной счётчик: как вырастут расходы на блокировки в интернете»](https://www.forbes.ru/tekhnologii/569736-dvojnoj-scetcik-kak-vyrastut-rashody-na-blokirovki-v-internete).
 * **Модернизация ТСПУ (2025–2030, 58,97 млрд ₽):** [Forbes — «РКН плетёт новые сети: служба обновит систему блокировки сайтов за 59 млрд рублей»](https://www.forbes.ru/tekhnologii/520876-rkn-pletet-novye-seti-sluzba-obnovit-sistemu-blokirovki-sajtov-za-59-mlrd-rublej).
 * **Оценка экономического ущерба от шатдаунов (2022: $21,59 млрд; 2023: $4,02 млрд; 2025: $11,9 млрд):** [Top10VPN — The Cost of Internet Shutdowns](https://www.top10vpn.com/research/cost-of-internet-shutdowns/).
+* **Поимённо подтверждённые погибшие (300+ тыс. на декабрь 2026):** [«Медиазона» и Русская служба Би-би-си — сводка потерь](https://zona.media/casualties).
+* **Оценка смертности по данным Росстата с учётом пропавших без вести (~720 тыс.):** [«Медиазона» — разбор утечки Росстата](https://zona.media/article/2026/11/23/rosstat-leaks) и [методология «Медузы»](https://meduza.io/feature/2026/11/23/700-tysyach-pogibshih-voennyh-eto-nasha-novaya-otsenka-rossiyskih-poter-vo-vremya-voyny).
+* **Общие боевые потери убитыми и ранеными (~1,4 млн к середине 2026):** [CSIS — Russian Blood and Treasure](https://www.csis.org/analysis/russian-blood-and-treasure-ballooning-costs-putins-war).
 
 ## Как запустить локально или поднять зеркало
 
