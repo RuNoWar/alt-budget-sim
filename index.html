@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Куда могли пойти эти деньги?</title>
+  <meta name="description" content="Интерактивный симулятор: соберите свой сценарий из школ, больниц, дорог и технологий — и проверьте, сколько ещё останется на сдачу." />
+  <meta name="theme-color" content="#0b0d12" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ru_RU" />
+  <meta property="og:title" content="Куда могли пойти эти деньги?" />
+  <meta property="og:description" content="Интерактивный симулятор: соберите свой сценарий из школ, больниц, дорог и технологий — и проверьте, сколько ещё останется на сдачу." />
+  <meta property="og:image" content="images/art_5_all.webp" />
+  <meta property="og:image:type" content="image/webp" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="675" />
+  <meta property="og:image:alt" content="Панорама современного зелёного города с рекой, скоростным поездом и ракетой в небе" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Куда могли пойти эти деньги?" />
+  <meta name="twitter:description" content="Интерактивный симулятор: соберите свой сценарий из школ, больниц, дорог и технологий — и проверьте, сколько ещё останется на сдачу." />
+  <meta name="twitter:image" content="images/art_5_all.webp" />
+
+  <!-- Minimalist SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <style>
+    /* ==========================================================================
+       ДИЗАЙН-ТОКЕНЫ И СТРОГАЯ МОБИЛЬНАЯ ВЁРСТКА (ZERO HORIZONTAL OVERFLOW)
+       ========================================================================== */
+    :root {
+      --bg-body: #06080c;
+      --bg-main: #0b0d12;
+      --bg-surface: #141822;
+      --bg-elevated: #1b2130;
+      --border: #252b3b;
+      --border-strong: #364057;
+
+      --text-primary: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      --gold: #f5b841;
+      --gold-bg: rgba(245, 184, 65, 0.14);
+      --gold-glow: rgba(245, 184, 65, 0.25);
+
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+
+      --crimson-bg: #2b1115;
+      --crimson-border: #991b1b;
+      --crimson-text: #fecaca;
+      --crimson-accent: #ef4444;
+
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg-body);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    /* Центрированный мобильный контейнер (на ПК — аккуратная колонка 460px) */
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background-color: var(--bg-main);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      width: 100%;
+      max-width: 100%;
+      animation: fadeSlide 0.2s ease;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       ОБЩИЕ ЭЛЕМЕНТЫ: ТАБЫ РЕЖИМОВ, ПРОГНОЗ, ФУТЕР
+       ========================================================================== */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      width: 100%;
+    }
+
+    .mode-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 8px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mode-tab.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .mode-tab.active[data-mode="war"] {
+      background: var(--crimson-bg);
+      color: var(--crimson-text);
+      border-color: var(--crimson-border);
+    }
+
+    .forecast-pills {
+      display: inline-flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .forecast-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .forecast-btn.active {
+      background: var(--crimson-accent);
+      color: #ffffff;
+    }
+
+    .quiet-footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 14px 16px 18px;
+      margin-top: auto;
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+
+    .footer-link {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 2px;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-color: rgba(148, 163, 184, 0.35);
+    }
+
+    .footer-link.debunk {
+      color: var(--crimson-text);
+      text-decoration-color: rgba(239, 68, 68, 0.45);
+    }
+
+    /* ==========================================================================
+       ЭКРАН 1: ГЛАВНАЯ (1 ЭКРАН БЕЗ СКРОЛЛА)
+       ========================================================================== */
+    .home-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 16px 6px;
+      gap: 12px;
+    }
+
+    .home-top {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--crimson-accent);
+      box-shadow: 0 0 8px var(--crimson-accent);
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+
+    .hero-counter-box {
+      text-align: center;
+      padding: 8px 4px;
+    }
+
+    .hero-number {
+      font-family: var(--font-mono);
+      font-size: clamp(1.45rem, 6.6vw, 2.05rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      line-height: 1.15;
+      word-break: break-word;
+    }
+
+    .hero-number.war-mode {
+      color: var(--crimson-text);
+    }
+
+    .hero-short {
+      margin-top: 6px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--emerald);
+    }
+
+    .hero-subtitle {
+      margin-top: 4px;
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      padding: 0 6px;
+    }
+
+    .hero-forecast-note {
+      margin-top: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--crimson-text);
+      min-height: 18px;
+    }
+
+    .forecast-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .cta-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cta-prompt {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .btn-wow {
+      width: 100%;
+      padding: 20px 18px;
+      border-radius: var(--radius-lg);
+      border: none;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #032219;
+      font-size: 1.48rem;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      box-shadow: 0 12px 32px rgba(16, 185, 129, 0.3);
+      transition: transform 0.14s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-wow:active {
+      transform: scale(0.97);
+    }
+
+    .btn-wow.war-accent {
+      background: linear-gradient(135deg, #f5b841 0%, #ef4444 100%);
+      color: #1c0505;
+      box-shadow: 0 12px 32px rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-manual-secondary {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-manual-secondary:active {
+      background: var(--bg-elevated);
+    }
+
+    /* ==========================================================================
+       ЭКРАН 2: РЕЗУЛЬТАТ / АВТОСБОРКА И РУЧНОЙ ИТОГ
+       ========================================================================== */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: rgba(11, 13, 18, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .result-body {
+      padding: 14px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Главная карточка с 16:9 баннером */
+    .story-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .story-card.is-gold {
+      border-color: rgba(245, 184, 65, 0.65);
+      box-shadow: 0 0 28px var(--gold-glow);
+    }
+
+    .art-banner {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 14px 16px;
+      background: linear-gradient(135deg, #102a25 0%, #141822 100%);
+    }
+
+    .art-banner.theme-roads { background: linear-gradient(135deg, #0f293a 0%, #11352b 55%, #141822 100%); }
+    .art-banner.theme-family { background: linear-gradient(135deg, #2d1b2e 0%, #1a2c38 55%, #141822 100%); }
+    .art-banner.theme-future { background: linear-gradient(135deg, #1b2242 0%, #2c2416 55%, #141822 100%); }
+    .art-banner.theme-city { background: linear-gradient(135deg, #123326 0%, #1d2838 55%, #141822 100%); }
+    .art-banner.theme-all { background: linear-gradient(135deg, #3b260b 0%, #123528 50%, #2b1115 100%); }
+
+    .art-banner-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+      z-index: 1;
+    }
+
+    .art-banner-img.loaded {
+      display: block;
+    }
+
+    .art-banner-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(11, 13, 18, 0.94) 0%, rgba(11, 13, 18, 0.45) 55%, rgba(11, 13, 18, 0.15) 100%);
+      z-index: 2;
+    }
+
+    .art-fallback-icon {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      font-size: 2.4rem;
+      opacity: 0.85;
+      z-index: 2;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5));
+    }
+
+    .art-banner-img.loaded + .art-banner-scrim + .art-fallback-icon {
+      display: none;
+    }
+
+    .art-banner-content {
+      position: relative;
+      z-index: 3;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      font-size: 0.65rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .badge-fact { background: var(--emerald-bg); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-top { background: var(--gold-bg); color: var(--gold); border: 1px solid rgba(245, 184, 65, 0.4); }
+    .badge-syn { background: var(--gold); color: #1f1300; }
+
+    .story-title {
+      margin: 0;
+      font-size: 1.18rem;
+      font-weight: 900;
+      line-height: 1.22;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    .story-lead {
+      padding: 12px 14px 4px;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    .story-items {
+      padding: 10px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .story-item {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .story-item.is-top {
+      border-color: rgba(245, 184, 65, 0.4);
+      background: rgba(245, 184, 65, 0.05);
+    }
+
+    .story-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .story-item-name {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .story-item-price {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--emerald);
+      white-space: nowrap;
+    }
+
+    .story-item.is-top .story-item-price {
+      color: var(--gold);
+    }
+
+    .story-item-impact {
+      margin: 0;
+      font-size: 0.79rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .story-item-top-note {
+      margin: 6px 0 0;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(245, 184, 65, 0.3);
+      font-size: 0.77rem;
+      color: #fde68a;
+      line-height: 1.38;
+    }
+
+    /* ФИРМЕННАЯ КРАСНАЯ КАРТОЧКА «СДАЧА» (В АВТО И РУЧНОМ РЕЖИМАХ) */
+    .leftover-card {
+      background: var(--crimson-bg);
+      border: 1.5px solid var(--crimson-border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      box-shadow: 0 8px 24px rgba(153, 27, 27, 0.25);
+    }
+
+    .leftover-title {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+      font-weight: 900;
+      color: var(--crimson-text);
+      line-height: 1.28;
+    }
+
+    .leftover-text {
+      margin: 0;
+      font-size: 0.84rem;
+      color: #ffffff;
+      line-height: 1.45;
+    }
+
+    .leftover-text strong {
+      color: var(--crimson-text);
+    }
+
+    /* СЮЖЕТНЫЙ МОСТИК */
+    .bridge-card {
+      background: var(--bg-elevated);
+      border: 1px dashed rgba(245, 184, 65, 0.45);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .bridge-text {
+      font-size: 0.81rem;
+      color: var(--text-primary);
+      line-height: 1.42;
+    }
+
+    .btn-bridge {
+      align-self: flex-start;
+      background: var(--crimson-bg);
+      color: var(--crimson-text);
+      border: 1px solid var(--crimson-border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.79rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Кнопки действий Экрана 2 */
+    .result-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .btn-primary-full {
+      width: 100%;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--emerald);
+      color: #032219;
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-primary-full:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-outline {
+      padding: 12px 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-ghost-back {
+      width: 100%;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       ЭКРАН 3: РУЧНОЙ РЕЖИМ (8 МУТИРУЮЩИХ ЧЕКБОКСОВ)
+       ========================================================================== */
+    .manual-rem-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .manual-rem-label {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .manual-rem-val {
+      font-family: var(--font-mono);
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: var(--emerald);
+    }
+
+    .manual-rem-val.is-deficit {
+      color: var(--crimson-accent);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald), #34d399);
+      transition: width 0.25s ease;
+    }
+
+    .progress-fill.is-deficit {
+      background: var(--crimson-accent);
+    }
+
+    .quick-pills {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .quick-pill {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .quick-pill.gold {
+      border-color: rgba(245, 184, 65, 0.45);
+      color: var(--gold);
+      background: var(--gold-bg);
+    }
+
+    .slots-list {
+      padding: 12px 14px 96px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .deficit-hint {
+      display: none;
+      background: var(--crimson-bg);
+      border: 1px solid var(--crimson-border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 0.79rem;
+      color: var(--crimson-text);
+      line-height: 1.4;
+    }
+
+    .deficit-hint.visible {
+      display: block;
+    }
+
+    .slot-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .slot-card.checked {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.05);
+    }
+
+    .slot-card.checked.is-top {
+      border-color: rgba(245, 184, 65, 0.65);
+      background: rgba(245, 184, 65, 0.07);
+    }
+
+    .slot-check {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 2px solid var(--border-strong);
+      background: var(--bg-main);
+      color: transparent;
+      font-size: 0.95rem;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .slot-card.checked .slot-check {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #032219;
+    }
+
+    .slot-card.checked.is-top .slot-check {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #1f1300;
+    }
+
+    .slot-main {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .slot-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.28;
+    }
+
+    .slot-price {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .slot-card.checked .slot-price { color: var(--emerald); }
+    .slot-card.checked.is-top .slot-price { color: var(--gold); }
+
+    .slot-impact {
+      margin-top: 4px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.32;
+    }
+
+    .slot-top-btn {
+      padding: 6px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-dim);
+      font-size: 0.7rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .slot-top-btn.active {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #1f1300;
+      box-shadow: 0 0 12px var(--gold-glow);
+    }
+
+    .manual-sticky-bottom {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 460px;
+      z-index: 30;
+      background: rgba(11, 13, 18, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px 14px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-icon-sq {
+      width: 46px;
+      height: 46px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-show-res {
+      flex: 1;
+      height: 46px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--emerald);
+      color: #032219;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-show-res:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* ==========================================================================
+       МОДАЛЬНЫЕ ОКНА И ТОСТ
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(5px);
+      z-index: 80;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-strong);
+      border-radius: 22px 22px 0 0;
+      padding: 18px 16px 24px;
+      box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-head h2 { margin: 0; font-size: 1.06rem; font-weight: 800; }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .modal-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      padding: 9px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--text-primary);
+      color: var(--bg-main);
+      border-color: var(--text-primary);
+    }
+
+    .acc-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      background: rgba(255, 255, 255, 0.02);
+      overflow: hidden;
+    }
+
+    .acc-trigger {
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      color: var(--text-primary);
+      padding: 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .acc-body {
+      display: none;
+      padding: 0 12px 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.48;
+    }
+
+    .acc-item.open .acc-body { display: block; }
+    .acc-src { margin-top: 6px; font-size: 0.72rem; color: var(--emerald); }
+
+    .form-group { margin-bottom: 10px; }
+    .form-group label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .form-control {
+      width: 100%;
+      background: var(--bg-main);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      color: var(--text-primary);
+      padding: 10px 12px;
+      font-size: 0.84rem;
+    }
+
+    .form-error { color: var(--crimson-text); font-size: 0.74rem; margin-top: 4px; display: none; }
+    .form-success {
+      display: none;
+      background: var(--emerald-bg);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      margin-top: 10px;
+    }
+
+    .form-fail {
+      display: none;
+      background: var(--crimson-bg);
+      border: 1px solid var(--crimson-border);
+      color: var(--crimson-text);
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      margin-top: 10px;
+    }
+
+    .wallet-row {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .wallet-meta { min-width: 0; flex: 1; }
+    .wallet-coin { font-size: 0.76rem; font-weight: 800; color: var(--gold); line-height: 1.3; margin-bottom: 2px; overflow-wrap: break-word; }
+    .wallet-addr {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn-copy-wallet {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      white-space: nowrap;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .btn-copy-wallet.copied {
+      background: var(--emerald-bg);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      z-index: 100;
+      background: #1e293b;
+      color: #ffffff;
+      border: 1px solid var(--border-strong);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      transition: transform 0.25s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ==========================================================================
+       МЯГКАЯ АДАПТАЦИЯ ПОД ПК (ОТ 900px) И HOVER-ЭФФЕКТЫ
+       ========================================================================== */
+    @media (min-width: 900px) {
+      .app-shell {
+        transition: max-width 0.2s ease;
+      }
+
+      .app-shell.is-wide {
+        max-width: 580px;
+      }
+    }
+
+    @media (hover: hover) {
+      #screenManual .slot-card:hover {
+        border-color: var(--border-strong);
+        background: var(--bg-elevated);
+      }
+
+      #screenManual .slot-card.checked:hover {
+        border-color: rgba(16, 185, 129, 0.78);
+        background: rgba(16, 185, 129, 0.09);
+      }
+
+      #screenManual .slot-card.checked.is-top:hover {
+        border-color: rgba(245, 184, 65, 0.85);
+        background: rgba(245, 184, 65, 0.11);
+      }
+
+      #screenManual .slot-check:hover {
+        border-color: var(--emerald);
+      }
+
+      #screenManual .slot-top-btn:hover {
+        border-color: rgba(245, 184, 65, 0.7);
+        color: var(--gold);
+      }
+
+      #screenManual .slot-top-btn.active:hover {
+        filter: brightness(1.08);
+        color: #1f1300;
+      }
+
+      #screenManual .quick-pill:hover {
+        background: var(--bg-elevated);
+        border-color: var(--text-muted);
+      }
+
+      #screenManual .quick-pill.gold:hover {
+        background: rgba(245, 184, 65, 0.22);
+        border-color: var(--gold);
+      }
+
+      #screenManual .btn-icon-sq:hover {
+        background: var(--bg-elevated);
+        color: var(--text-primary);
+      }
+
+      #screenManual .btn-show-res:not(:disabled):hover {
+        filter: brightness(1.08);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div class="app-shell is-wide">
+    <!-- ======================================================================
+         ЭКРАН 1: ГЛАВНАЯ
+         ====================================================================== -->
+    <section id="screenHome" class="screen active">
+      <div class="home-wrap">
+        <div class="home-top">
+          <div class="live-badge">
+            <span class="live-dot"></span>
+            Счётчик расходов · 2022–2026
+          </div>
+          <div class="mode-tabs">
+            <button class="mode-tab active" data-mode="blocks" type="button">Блокировки</button>
+            <button class="mode-tab" data-mode="losses" type="button">+ Потери</button>
+            <button class="mode-tab" data-mode="war" type="button">+ Воен. бюджет</button>
+          </div>
+        </div>
+
+        <div class="hero-counter-box">
+          <div id="homeCounter" class="hero-number">135 000 000 000 ₽</div>
+          <div id="homeShort" class="hero-short">≈ 135,0 млрд ₽</div>
+          <div id="homeSubtitle" class="hero-subtitle">Прямые траты бюджета на РКН и ТСПУ (2022–2026)</div>
+          <div id="homeForecastNote" class="hero-forecast-note"></div>
+
+          <div class="forecast-wrap">
+            <div class="forecast-pills">
+              <button class="forecast-btn active" data-years="0" type="button">Сейчас</button>
+              <button class="forecast-btn" data-years="1" type="button">+1 год</button>
+              <button class="forecast-btn" data-years="3" type="button">+3 года</button>
+              <button class="forecast-btn" data-years="5" type="button">+5 лет</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cta-zone">
+          <div class="cta-prompt">Куда могли пойти эти деньги?</div>
+          <button id="btnWow" class="btn-wow" type="button">Офигеть!</button>
+          <button id="btnGoManual" class="btn-manual-secondary" type="button">
+            <span>⚙ Ручной режим (собрать самому)</span>
+            <span>→</span>
+          </button>
+        </div>
+
+        <footer class="quiet-footer">
+          <button class="footer-link debunk open-debunk" type="button">Я уверен, что это ложь!</button>
+          <span>·</span>
+          <button class="footer-link open-donate" type="button">Поддержать (крипта)</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ЭКРАН 2: РЕЗУЛЬТАТ (АВТО ИЛИ РУЧНАЯ СБОРКА)
+         ====================================================================== -->
+    <section id="screenResult" class="screen">
+      <div class="sticky-header">
+        <div class="mode-tabs">
+          <button class="mode-tab active" data-mode="blocks" type="button">Блокировки</button>
+          <button class="mode-tab" data-mode="losses" type="button">+ Потери</button>
+          <button class="mode-tab" data-mode="war" type="button">+ Воен. бюджет</button>
+        </div>
+      </div>
+
+      <div class="result-body">
+        <div id="resultCardWrap"></div>
+        <div id="resultLeftoverWrap"></div>
+        <div id="resultBridgeWrap"></div>
+
+        <div class="result-actions">
+          <button id="btnAnother" class="btn-primary-full" type="button">🎲 Ещё вариант</button>
+          <div class="btn-grid-2">
+            <button id="btnShare" class="btn-outline" type="button">📤 Поделиться</button>
+            <button id="btnEditManual" class="btn-outline" type="button">⚙ Собрать самому</button>
+          </div>
+          <button id="btnResultHome" class="btn-ghost-back" type="button">← На главную</button>
+        </div>
+      </div>
+
+      <footer class="quiet-footer">
+        <button class="footer-link debunk open-debunk" type="button">Я уверен, что это ложь!</button>
+        <span>·</span>
+        <button class="footer-link open-donate" type="button">Поддержать (крипта)</button>
+      </footer>
+    </section>
+
+    <!-- ======================================================================
+         ЭКРАН 3: РУЧНОЙ РЕЖИМ
+         ====================================================================== -->
+    <section id="screenManual" class="screen">
+      <div class="sticky-header">
+        <div class="mode-tabs">
+          <button class="mode-tab active" data-mode="blocks" type="button">Блокировки</button>
+          <button class="mode-tab" data-mode="losses" type="button">+ Потери</button>
+          <button class="mode-tab" data-mode="war" type="button">+ Воен. бюджет</button>
+        </div>
+
+        <div class="manual-rem-row">
+          <span class="manual-rem-label">Остаток бюджета:</span>
+          <span id="manualRemaining" class="manual-rem-val">135,0 млрд ₽</span>
+        </div>
+
+        <div class="progress-track">
+          <div id="manualProgressFill" class="progress-fill"></div>
+        </div>
+
+        <div class="quick-pills">
+          <button id="btnSelectAll" class="quick-pill" type="button">✓ Выбрать всё</button>
+          <button id="btnTopAll" class="quick-pill gold" type="button">★ ТОП на всё</button>
+        </div>
+      </div>
+
+      <div class="slots-list">
+        <div id="deficitHint" class="deficit-hint">
+          Бюджета не хватает — снимите что-то, выключите ТОП или переключите режим выше!
+        </div>
+        <div id="slotsContainer"></div>
+      </div>
+
+      <div class="manual-sticky-bottom">
+        <button id="btnManualHome" class="btn-icon-sq" type="button" title="На главную">←</button>
+        <button id="btnManualReset" class="btn-icon-sq" type="button" title="Сбросить">↺</button>
+        <button id="btnShowResult" class="btn-show-res" type="button" disabled>Показать результат (выбрано 0)</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ========================================================================
+       МОДАЛКА 1: «Я УВЕРЕН, ЧТО ЭТО ЛОЖЬ!»
+       ======================================================================== -->
+  <div id="debunkModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>Я уверен, что это ложь!</h2>
+        <button class="modal-close close-modal" data-target="debunkModal" type="button">✕</button>
+      </div>
+
+      <div class="modal-tabs">
+        <button class="tab-btn active" data-tab="faq" type="button">Разбор возражений</button>
+        <button class="tab-btn" data-tab="form" type="button">Прислать аргумент</button>
+      </div>
+
+      <div id="tabFaq"></div>
+
+      <div id="tabForm" style="display: none;">
+        <form id="argumentForm" action="https://api.web3forms.com/submit" method="POST" novalidate>
+          <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off" />
+          <div class="form-group">
+            <label for="argTopic">Что именно неверно?</label>
+            <select id="argTopic" name="Категория ошибки" class="form-control">
+              <option value="Общая сумма">Общая сумма</option>
+              <option value="Блокировки">Блокировки</option>
+              <option value="Конкретный пункт">Конкретный пункт</option>
+              <option value="Прогноз">Прогноз</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="argValue">Ваша цифра</label>
+            <input id="argValue" name="Предложенная цифра" class="form-control" type="text" placeholder="Например: 12,5 трлн ₽" required />
+            <div id="valueError" class="form-error">Укажите вашу цифру или оценку</div>
+          </div>
+          <div class="form-group">
+            <label for="argUrl">Ссылка на источник (обязательно)</label>
+            <input id="argUrl" name="Ссылка на источник" class="form-control" type="url" placeholder="https://..." required />
+            <div id="urlError" class="form-error">Укажите корректную ссылку (http:// или https://)</div>
+          </div>
+          <div class="form-group">
+            <label for="argComment">Короткий комментарий (до 500 символов)</label>
+            <textarea id="argComment" name="Комментарий" class="form-control" rows="3" maxlength="500" placeholder="Поясните расчёт или укажите документ..."></textarea>
+          </div>
+          <button id="btnSubmitArg" type="submit" class="btn-primary-full" style="padding: 12px;">Отправить аргумент</button>
+        </form>
+        <div id="formSuccess" class="form-success">
+          Аргумент отправлен на проверку! Если источник подтвердит правку, мы обновим цифры и добавим разбор в FAQ.
+        </div>
+        <div id="formFail" class="form-fail" role="alert"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       МОДАЛКА 2: ПОДДЕРЖАТЬ (КРИПТА)
+       ======================================================================== -->
+  <div id="donateModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>Поддержать проект (крипта)</h2>
+        <button class="modal-close close-modal" data-target="donateModal" type="button">✕</button>
+      </div>
+      <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0 0 12px;">
+        Проект полностью открытый (Open Source) и работает на бесплатном хостинге за $0. Если хочется поддержать автора:
+      </p>
+
+      <div class="wallet-row">
+        <div class="wallet-meta">
+          <div class="wallet-coin">TON / USDT (сеть TON)</div>
+          <div class="wallet-addr" title="UQCNjfS1w0a6iDn8040uSizCEz80nvkuxnKueFGtsEiQel7h">UQCNjfS1w0a6iDn8040uSizCEz80nvkuxnKueFGtsEiQel7h</div>
+        </div>
+        <button class="btn-copy-wallet" data-copy="UQCNjfS1w0a6iDn8040uSizCEz80nvkuxnKueFGtsEiQel7h" type="button">Скопировать</button>
+      </div>
+
+      <div class="wallet-row">
+        <div class="wallet-meta">
+          <div class="wallet-coin">USDT (сеть TRC-20)</div>
+          <div class="wallet-addr" title="TXx6LdZ9nKLdtiH7wPprUVgH6EvVZceUWp">TXx6LdZ9nKLdtiH7wPprUVgH6EvVZceUWp</div>
+        </div>
+        <button class="btn-copy-wallet" data-copy="TXx6LdZ9nKLdtiH7wPprUVgH6EvVZceUWp" type="button">Скопировать</button>
+      </div>
+
+      <div class="wallet-row">
+        <div class="wallet-meta">
+          <div class="wallet-coin">Bitcoin (BTC · сеть Bitcoin)</div>
+          <div class="wallet-addr" title="bc1qmhkwjahymd78ysqa7a0yz7jf4zp5jaj05rkj55">bc1qmhkwjahymd78ysqa7a0yz7jf4zp5jaj05rkj55</div>
+        </div>
+        <button class="btn-copy-wallet" data-copy="bc1qmhkwjahymd78ysqa7a0yz7jf4zp5jaj05rkj55" type="button">Скопировать</button>
+      </div>
+
+      <div class="wallet-row">
+        <div class="wallet-meta">
+          <div class="wallet-coin">ETH / USDT (ERC-20, BSC, Arbitrum, Polygon, Base)</div>
+          <div class="wallet-addr" title="0xFf86b9712cCa1bD49f23096cCB001Fce17554081">0xFf86b9712cCa1bD49f23096cCB001Fce17554081</div>
+        </div>
+        <button class="btn-copy-wallet" data-copy="0xFf86b9712cCa1bD49f23096cCB001Fce17554081" type="button">Скопировать</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script>
+    /* ==========================================================================
+       2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+       ========================================================================== */
+    const state = {
+      screen: "home",        // "home" | "result" | "manual"
+      mode: "blocks",        // "blocks" | "losses" | "war"
+      horizonYears: 0,       // 0 | 1 | 3 | 5
+      resultSource: "auto",  // "auto" | "manual"
+      rouletteStep: 0,       // чтобы в war-режиме 1-й клик был обычной синергией, а 3-й гарантированно давал Мега-карточку
+      lastPresetKey: "",
+      selections: {}         // { [slotId]: { checked: boolean, top: boolean } }
+    };
+
+    SLOTS.forEach(s => {
+      state.selections[s.id] = { checked: false, top: false };
+    });
+
+    /* ==========================================================================
+       3. УТИЛИТЫ ФОРМАТИРОВАНИЯ, МАТЕМАТИКИ И УМНОЙ ЗАГРУЗКИ КАРТИНОК
+       ========================================================================== */
+    function formatRub(n) {
+      return Math.round(n).toLocaleString("ru-RU") + " ₽";
+    }
+
+    function formatShortRub(n) {
+      const abs = Math.abs(n);
+      const sign = n < 0 ? "−" : "";
+      if (abs >= 1e12) return sign + (abs / 1e12).toFixed(2).replace(".", ",") + " трлн ₽";
+      if (abs >= 1e9) return sign + (abs / 1e9).toFixed(1).replace(".", ",") + " млрд ₽";
+      if (abs >= 1e6) return sign + (abs / 1e6).toFixed(1).replace(".", ",") + " млн ₽";
+      return formatRub(n);
+    }
+
+    function getBudgetNow(modeId = state.mode) {
+      const m = MODES[modeId];
+      const elapsedSec = Math.max(0, (Date.now() - ANCHOR_MS) / 1000);
+      const liveBase = m.base + elapsedSec * m.perSec;
+      const forecastAdd = state.horizonYears * m.forecastAnnual;
+      return { total: liveBase + forecastAdd, forecastAdd };
+    }
+
+    function getSlotPrice(slot, isTop, modeId = state.mode) {
+      const data = slot.modes[modeId];
+      return isTop ? data.top : data.base;
+    }
+
+    function getSpentTotal(modeId = state.mode) {
+      return SLOTS.reduce((sum, s) => {
+        const sel = state.selections[s.id];
+        return sel.checked ? sum + getSlotPrice(s, sel.top, modeId) : sum;
+      }, 0);
+    }
+
+    function getCheckedSlots() {
+      return SLOTS.filter(s => state.selections[s.id].checked);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function copyToClipboard(text, successMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg || "Скопировано в буфер!");
+      } catch (e) {
+        showToast("Не удалось скопировать");
+      }
+      document.body.removeChild(ta);
+    }
+
+    /**
+     * Умный загрузчик иллюстраций карточек:
+     * Пробует images/{baseName}.webp -> .png -> .jpg.
+     * Если файла нет — оставляет чистый CSS-градиент без иконок битых картинок.
+     */
+    function loadSmartArt(imgEl, baseName) {
+      if (!imgEl || !baseName) return;
+      const exts = ["webp", "png", "jpg"];
+      let idx = 0;
+
+      function tryNext() {
+        if (idx >= exts.length) {
+          imgEl.style.display = "none";
+          return;
+        }
+        const probe = new Image();
+        const url = `images/${baseName}.${exts[idx]}`;
+        probe.onload = () => {
+          imgEl.src = url;
+          imgEl.classList.add("loaded");
+        };
+        probe.onerror = () => {
+          idx += 1;
+          tryNext();
+        };
+        probe.src = url;
+      }
+      tryNext();
+    }
+
+    /* ==========================================================================
+       4. НАВИГАЦИЯ, СМЕНА РЕЖИМОВ И РУЛЕТКА «ОФИГЕТЬ!»
+       ========================================================================== */
+    function setScreen(name) {
+      state.screen = name;
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      if (name === "home") document.getElementById("screenHome").classList.add("active");
+      if (name === "result") document.getElementById("screenResult").classList.add("active");
+      if (name === "manual") document.getElementById("screenManual").classList.add("active");
+      document.querySelector(".app-shell").classList.toggle("is-wide", name === "home" || name === "result");
+      window.scrollTo({ top: 0, behavior: "instant" });
+      renderAll();
+    }
+
+    function setMode(newMode) {
+      state.mode = newMode;
+      // Галочки ОСТАЮТСЯ включёнными и мгновенно мутируют в новом масштабе!
+      renderAll();
+    }
+
+    function triggerAutoRoulette() {
+      state.resultSource = "auto";
+      state.rouletteStep += 1;
+
+      // В режиме Военного бюджета включаем 5-ю мега-карточку ("ВСЁ в ТОП") в цикл
+      // 1-й тап — всегда обычная синергия, на 3-й тап (и далее по циклу) — гарантированно Мега-карточка
+      const pool = state.mode === "war"
+        ? [...SYNERGIES.map(s => s.id), "MEGA_ALL"]
+        : SYNERGIES.map(s => s.id);
+
+      let chosenKey;
+      if (state.mode === "war" && state.rouletteStep === 3) {
+        chosenKey = "MEGA_ALL";
+      } else {
+        const candidates = pool.filter(k => k !== state.lastPresetKey && !(state.rouletteStep === 1 && k === "MEGA_ALL"));
+        chosenKey = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+      state.lastPresetKey = chosenKey;
+
+      // Сбрасываем и выставляем выбранный пресет
+      SLOTS.forEach(s => { state.selections[s.id] = { checked: false, top: false }; });
+
+      if (chosenKey === "MEGA_ALL") {
+        SLOTS.forEach(s => { state.selections[s.id] = { checked: true, top: true }; });
+      } else {
+        const syn = SYNERGIES.find(s => s.id === chosenKey);
+        const { total } = getBudgetNow();
+        syn.requires.forEach(id => { state.selections[id].checked = true; });
+
+        // Включаем ТОП, если влезает в бюджет
+        const bothTopCost = syn.requires.reduce((sum, id) => {
+          const sl = SLOTS.find(x => x.id === id);
+          return sum + getSlotPrice(sl, true);
+        }, 0);
+
+        if (bothTopCost <= total) {
+          syn.requires.forEach(id => { state.selections[id].top = true; });
+        } else {
+          const firstSl = SLOTS.find(x => x.id === syn.requires[0]);
+          const extra = firstSl.modes[state.mode].top - firstSl.modes[state.mode].base;
+          if (getSpentTotal() + extra <= total) {
+            state.selections[firstSl.id].top = true;
+          }
+        }
+      }
+
+      setScreen("result");
+    }
+
+    /* ==========================================================================
+       5. РАСЧЁТ КРАСНОЙ КАРТОЧКИ «СДАЧА» (ОБЩАЯ ДЛЯ АВТО И РУЧНОГО РЕЖИМОВ)
+       ========================================================================== */
+    function buildLeftoverData() {
+      const { total } = getBudgetNow();
+      const spent = getSpentTotal();
+      const rem = total - spent;
+      if (rem <= 0) return null;
+
+      const checked = getCheckedSlots();
+      const all8Top = checked.length === SLOTS.length && checked.every(s => state.selections[s.id].top);
+      const pct = Math.max(1, Math.round((spent / total) * 100));
+      const remStr = formatShortRub(rem);
+
+      if (all8Top && state.mode === "war") {
+        const perPerson = formatRub(rem / POPULATION_RU);
+        const perFamily = formatRub((rem / POPULATION_RU) * 3);
+        return {
+          title: "🔥 Вы построили вообще всё — и деньги не кончились!",
+          html: `На сдачу осталось ещё <strong>${remStr}</strong>. Это по <strong>~${perPerson}</strong> на руки каждому жителю России, включая младенцев — или <strong>~${perFamily}</strong> каждой семье.`,
+          shareLine: `🔥 Построено ВСЁ на максимуме — и на сдачу осталось ${remStr} (~${perFamily} каждой семье)!`
+        };
+      }
+
+      if (state.mode === "losses" || state.mode === "war") {
+        const perPerson = formatRub(rem / POPULATION_RU);
+        const perFamily = formatRub((rem / POPULATION_RU) * 3);
+        const title = state.resultSource === "auto"
+          ? `🔥 И это всего ${pct}% суммы!`
+          : `🔥 Осталось ещё ${remStr}!`;
+        return {
+          title,
+          html: `На сдачу остаётся ещё <strong>${remStr}</strong>. Это по <strong>~${perPerson}</strong> на руки каждому жителю России, включая младенцев — или <strong>~${perFamily}</strong> каждой семье.`,
+          shareLine: `🔥 И это всего ${pct}% суммы — на сдачу остаётся ${remStr} (~${perFamily} каждой семье)!`
+        };
+      }
+
+      // Режим "blocks" — бытовой остаток в скорых и сельских школах
+      const ambulances = Math.floor(rem / AMBULANCE_COST).toLocaleString("ru-RU");
+      const schools = Math.floor(rem / RURAL_SCHOOL_COST).toLocaleString("ru-RU");
+      const title = state.resultSource === "auto"
+        ? `🔥 И это всего ${pct}% прямых трат на блокировки!`
+        : `🔥 Осталось ещё ${remStr}!`;
+      return {
+        title,
+        html: `На сдачу остаётся ещё <strong>${remStr}</strong> — этого хватит ещё на <strong>~${ambulances} новых машин скорой помощи</strong> (по 8 млн ₽) или <strong>~${schools} полностью отремонтированных сельских школ</strong> (по 150 млн ₽).`,
+        shareLine: `🔥 И это всего ${pct}% прямых трат на блокировки — на сдачу остаётся ${remStr} (~${ambulances} скорых или ~${schools} сельских школ)!`
+      };
+    }
+
+    /* ==========================================================================
+       6. РЕНДЕРИНГ ЭКРАНОВ
+       ========================================================================== */
+    function syncModeTabs() {
+      document.querySelectorAll(".mode-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === state.mode);
+      });
+    }
+
+    function updateLiveCounters() {
+      const m = MODES[state.mode];
+      const { total, forecastAdd } = getBudgetNow();
+      const spent = getSpentTotal();
+      const rem = total - spent;
+
+      // Экран 1
+      const homeNum = document.getElementById("homeCounter");
+      homeNum.textContent = formatRub(total);
+      homeNum.classList.toggle("war-mode", state.mode === "war");
+
+      document.getElementById("homeShort").textContent = "≈ " + formatShortRub(total);
+      document.getElementById("homeSubtitle").textContent = m.subtitle;
+
+      const fNote = document.getElementById("homeForecastNote");
+      if (state.horizonYears > 0) {
+        const yWord = state.horizonYears === 1 ? "год" : (state.horizonYears < 5 ? "года" : "лет");
+        fNote.textContent = `Ещё +${formatShortRub(forecastAdd)} сгорит за ${state.horizonYears} ${yWord}`;
+      } else {
+        fNote.textContent = "";
+      }
+
+      document.getElementById("btnWow").classList.toggle("war-accent", state.mode === "war");
+
+      // Экран 3
+      const remEl = document.getElementById("manualRemaining");
+      const fillEl = document.getElementById("manualProgressFill");
+      const hintEl = document.getElementById("deficitHint");
+      const isDeficit = rem < 0;
+
+      remEl.textContent = isDeficit ? `Дефицит ${formatShortRub(Math.abs(rem))}` : formatShortRub(rem);
+      remEl.classList.toggle("is-deficit", isDeficit);
+
+      const pct = total > 0 ? Math.min(100, (spent / total) * 100) : 0;
+      fillEl.style.width = pct + "%";
+      fillEl.classList.toggle("is-deficit", isDeficit);
+      hintEl.classList.toggle("visible", isDeficit);
+    }
+
+    function renderResultScreen() {
+      const checked = getCheckedSlots();
+      const all8Top = checked.length === SLOTS.length && checked.every(s => state.selections[s.id].top);
+      const anyTop = checked.some(s => state.selections[s.id].top);
+
+      // Определяем активные синергии и обложку
+      const activeSyns = SYNERGIES.filter(syn =>
+        syn.requires.every(id => state.selections[id].checked)
+      );
+
+      let artBase = "art_4_city";
+      let artTheme = "theme-city";
+      let artIcon = checked.slice(0, 3).map(s => s.icon).join("") || "✨";
+      let headline = "Ваша альтернативная сборка";
+      let leadText = `Выбрано направлений: ${checked.length} на сумму ${formatShortRub(getSpentTotal())}.`;
+
+      if (all8Top) {
+        artBase = MEGA_CARD.id;
+        artTheme = MEGA_CARD.theme;
+        artIcon = MEGA_CARD.icon;
+        headline = MEGA_CARD.title;
+        leadText = MEGA_CARD.desc;
+      } else if (activeSyns.length > 0) {
+        const mainSyn = activeSyns[0];
+        artBase = mainSyn.id;
+        artTheme = mainSyn.theme;
+        artIcon = mainSyn.icon;
+        headline = activeSyns.length === 1
+          ? mainSyn.title
+          : `${mainSyn.title} + ещё ${activeSyns.length - 1}`;
+        leadText = activeSyns.map(s => s.desc[state.mode]).join(" ");
+      } else if (checked.length > 0) {
+        artIcon = checked[0].icon;
+        headline = checked[0].modes[state.mode].title;
+        leadText = checked[0].modes[state.mode].impact;
+      }
+
+      const itemsHtml = checked.map(s => {
+        const sel = state.selections[s.id];
+        const md = s.modes[state.mode];
+        const price = sel.top ? md.top : md.base;
+        return `
+          <div class="story-item ${sel.top ? "is-top" : ""}">
+            <div class="story-item-head">
+              <div class="story-item-name">${s.icon} ${md.title}</div>
+              <div class="story-item-price">${formatShortRub(price)}</div>
+            </div>
+            <p class="story-item-impact">${md.impact}</p>
+            ${sel.top ? `<p class="story-item-top-note">★ ТОП (5–10 лет): ${md.topForecast}</p>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("resultCardWrap").innerHTML = `
+        <article class="story-card ${anyTop ? "is-gold" : ""}">
+          <div class="art-banner ${artTheme}">
+            <img id="resultArtImg" class="art-banner-img" alt="${headline}" />
+            <div class="art-banner-scrim"></div>
+            <div class="art-fallback-icon">${artIcon}</div>
+            <div class="art-banner-content">
+              <div class="badge-row">
+                <span class="badge badge-fact">Смета / факт</span>
+                ${(activeSyns.length > 0 || all8Top) ? `<span class="badge badge-syn">★ Синергия</span>` : ""}
+                ${anyTop ? `<span class="badge badge-top">Режим ТОП</span>` : ""}
+              </div>
+              <h2 class="story-title">${headline}</h2>
+            </div>
+          </div>
+          <div class="story-lead">${leadText}</div>
+          <div class="story-items">${itemsHtml}</div>
+        </article>
+      `;
+
+      loadSmartArt(document.getElementById("resultArtImg"), artBase);
+
+      // Красная карточка «СДАЧА»
+      const leftover = buildLeftoverData();
+      const leftoverWrap = document.getElementById("resultLeftoverWrap");
+      if (leftover) {
+        leftoverWrap.innerHTML = `
+          <div class="leftover-card">
+            <h3 class="leftover-title">${leftover.title}</h3>
+            <p class="leftover-text">${leftover.html}</p>
+          </div>
+        `;
+      } else {
+        leftoverWrap.innerHTML = `
+          <div class="leftover-card">
+            <h3 class="leftover-title">⚠️ Бюджета этого режима не хватило!</h3>
+            <p class="leftover-text">Ваша сборка превышает доступную сумму. Переключите вкладку выше или скорректируйте пункты в ручном режиме.</p>
+          </div>
+        `;
+      }
+
+      // Сюжетный мостик
+      const bridgeWrap = document.getElementById("resultBridgeWrap");
+      if (state.mode === "blocks") {
+        bridgeWrap.innerHTML = `
+          <div class="bridge-card">
+            <div class="bridge-text">Это всего ~4% от реальных потерь экономики из-за блокировок. Показать, что будет, если добавить потери экономики от шатдаунов (×25)?</div>
+            <button id="btnBridgeJump" class="btn-bridge" type="button">Включить + Потери →</button>
+          </div>
+        `;
+        document.getElementById("btnBridgeJump").addEventListener("click", () => setMode("losses"));
+      } else if (state.mode === "losses") {
+        bridgeWrap.innerHTML = `
+          <div class="bridge-card">
+            <div class="bridge-text">Даже 3,35 трлн — это меньше 7% от общей суммы. Показать, что будет, если включить военный бюджет (×15)?</div>
+            <button id="btnBridgeJump" class="btn-bridge" type="button">Включить + Воен. бюджет →</button>
+          </div>
+        `;
+        document.getElementById("btnBridgeJump").addEventListener("click", () => setMode("war"));
+      } else {
+        bridgeWrap.innerHTML = "";
+      }
+    }
+
+    function renderManualScreen() {
+      const container = document.getElementById("slotsContainer");
+      container.innerHTML = "";
+
+      SLOTS.forEach(slot => {
+        const sel = state.selections[slot.id];
+        const md = slot.modes[state.mode];
+        const price = sel.top ? md.top : md.base;
+
+        const card = document.createElement("div");
+        card.className = "slot-card" + (sel.checked ? " checked" : "") + (sel.top ? " is-top" : "");
+
+        card.innerHTML = `
+          <button type="button" class="slot-check" aria-label="Выбрать">${sel.checked ? "✓" : ""}</button>
+          <div class="slot-main">
+            <div class="slot-title">${slot.icon} ${md.title}</div>
+            <div class="slot-price">${formatShortRub(price)} ${sel.top ? "· ТОП" : ""}</div>
+            ${sel.checked ? `<div class="slot-impact">${md.impact}</div>` : ""}
+          </div>
+          <button type="button" class="slot-top-btn ${sel.top ? "active" : ""}">★ ТОП</button>
+        `;
+
+        const toggleCheck = () => {
+          sel.checked = !sel.checked;
+          renderAll();
+        };
+
+        card.querySelector(".slot-check").addEventListener("click", toggleCheck);
+        card.querySelector(".slot-main").addEventListener("click", toggleCheck);
+        card.querySelector(".slot-top-btn").addEventListener("click", () => {
+          if (sel.top) {
+            sel.top = false;
+          } else {
+            sel.checked = true;
+            sel.top = true;
+          }
+          renderAll();
+        });
+
+        container.appendChild(card);
+      });
+
+      const count = getCheckedSlots().length;
+      const btnShow = document.getElementById("btnShowResult");
+      btnShow.textContent = count > 0 ? `Показать результат (выбрано ${count})` : "Выберите хотя бы 1 пункт";
+      btnShow.disabled = count === 0;
+    }
+
+    function renderAll() {
+      syncModeTabs();
+      updateLiveCounters();
+      if (state.screen === "result") renderResultScreen();
+      if (state.screen === "manual") renderManualScreen();
+    }
+
+    /* ==========================================================================
+       7. ИНИЦИАЛИЗАЦИЯ СОБЫТИЙ
+       ========================================================================== */
+    function initDebunkFaq() {
+      const wrap = document.getElementById("tabFaq");
+      wrap.innerHTML = "";
+      DEBUNK_FAQ.forEach((item, i) => {
+        const el = document.createElement("div");
+        el.className = "acc-item" + (i === 0 ? " open" : "");
+        el.innerHTML = `
+          <button type="button" class="acc-trigger">
+            <span>${item.q}</span><span>▾</span>
+          </button>
+          <div class="acc-body">
+            <div>${item.a}</div>
+            <div class="acc-src">${item.src}</div>
+          </div>
+        `;
+        el.querySelector(".acc-trigger").addEventListener("click", () => el.classList.toggle("open"));
+        wrap.appendChild(el);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initDebunkFaq();
+
+      // Переключатели 3 режимов на всех экранах
+      document.querySelectorAll(".mode-tab").forEach(btn => {
+        btn.addEventListener("click", () => setMode(btn.dataset.mode));
+      });
+
+      // Прогноз (+1 / +3 / +5 лет)
+      document.querySelectorAll(".forecast-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".forecast-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.horizonYears = Number(btn.dataset.years);
+          renderAll();
+        });
+      });
+
+      // Навигация
+      document.getElementById("btnWow").addEventListener("click", triggerAutoRoulette);
+      document.getElementById("btnAnother").addEventListener("click", triggerAutoRoulette);
+      document.getElementById("btnGoManual").addEventListener("click", () => setScreen("manual"));
+      document.getElementById("btnEditManual").addEventListener("click", () => setScreen("manual"));
+      document.getElementById("btnResultHome").addEventListener("click", () => setScreen("home"));
+      document.getElementById("btnManualHome").addEventListener("click", () => setScreen("home"));
+
+      document.getElementById("btnShowResult").addEventListener("click", () => {
+        state.resultSource = "manual";
+        setScreen("result");
+      });
+
+      // Поделиться (готовый текст для Telegram с красной сдачей)
+      document.getElementById("btnShare").addEventListener("click", () => {
+        const checked = getCheckedSlots();
+        const m = MODES[state.mode];
+        const leftover = buildLeftoverData();
+        const lines = [
+          `Куда могли пойти эти деньги? (${m.label})`,
+          ...checked.map(s => `• ${s.icon} ${s.modes[state.mode].title}${state.selections[s.id].top ? " [ТОП]" : ""}`),
+          ""
+        ];
+        if (leftover) lines.push(leftover.shareLine);
+        if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+          lines.push("", window.location.origin + window.location.pathname);
+        }
+        copyToClipboard(lines.join("\n"), "Скопировано в буфер!");
+      });
+
+      // Кнопки «Выбрать всё», «★ ТОП на всё» и «Сброс»
+      document.getElementById("btnSelectAll").addEventListener("click", () => {
+        SLOTS.forEach(s => { state.selections[s.id] = { checked: true, top: false }; });
+        renderAll();
+      });
+
+      document.getElementById("btnTopAll").addEventListener("click", () => {
+        SLOTS.forEach(s => { state.selections[s.id] = { checked: true, top: true }; });
+        renderAll();
+      });
+
+      document.getElementById("btnManualReset").addEventListener("click", () => {
+        SLOTS.forEach(s => { state.selections[s.id] = { checked: false, top: false }; });
+        renderAll();
+        showToast("Выбор сброшен");
+      });
+
+      // Модалки
+      document.querySelectorAll(".open-debunk").forEach(b => {
+        b.addEventListener("click", () => document.getElementById("debunkModal").classList.add("open"));
+      });
+      document.querySelectorAll(".open-donate").forEach(b => {
+        b.addEventListener("click", () => document.getElementById("donateModal").classList.add("open"));
+      });
+      document.querySelectorAll(".close-modal").forEach(b => {
+        b.addEventListener("click", () => document.getElementById(b.dataset.target).classList.remove("open"));
+      });
+      document.querySelectorAll(".modal-backdrop").forEach(bg => {
+        bg.addEventListener("click", e => { if (e.target === bg) bg.classList.remove("open"); });
+      });
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape") {
+          document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+        }
+      });
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("tabFaq").style.display = btn.dataset.tab === "faq" ? "block" : "none";
+          document.getElementById("tabForm").style.display = btn.dataset.tab === "form" ? "block" : "none";
+        });
+      });
+
+      // Форма «Прислать аргумент» (Web3Forms)
+      let isSubmittingArg = false;
+      let lastArgSubmitAt = 0;
+      const ARG_COOLDOWN_MS = 15000;
+
+      document.getElementById("argumentForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (isSubmittingArg) return;
+
+        const form = e.target;
+        const botcheck = form.querySelector('input[name="botcheck"]');
+        const topicInput = document.getElementById("argTopic");
+        const valueInput = document.getElementById("argValue");
+        const urlInput = document.getElementById("argUrl");
+        const commentInput = document.getElementById("argComment");
+        const valueError = document.getElementById("valueError");
+        const urlError = document.getElementById("urlError");
+        const formSuccess = document.getElementById("formSuccess");
+        const formFail = document.getElementById("formFail");
+        const submitBtn = document.getElementById("btnSubmitArg");
+
+        formSuccess.style.display = "none";
+        formFail.style.display = "none";
+
+        // Ловушка от спам-ботов
+        if (botcheck && botcheck.checked) {
+          form.reset();
+          return;
+        }
+
+        // Защита от частых повторных отправок
+        const sinceLast = Date.now() - lastArgSubmitAt;
+        if (lastArgSubmitAt > 0 && sinceLast < ARG_COOLDOWN_MS) {
+          const waitSec = Math.ceil((ARG_COOLDOWN_MS - sinceLast) / 1000);
+          formFail.textContent = `Слишком частая отправка. Подождите ${waitSec} сек. перед следующим аргументом.`;
+          formFail.style.display = "block";
+          return;
+        }
+
+        const valueStr = valueInput.value.trim();
+        const urlStr = urlInput.value.trim();
+
+        if (!valueStr) {
+          valueError.style.display = "block";
+          valueInput.focus();
+          return;
+        }
+        valueError.style.display = "none";
+
+        if (!/^https?:\/\/.+\..+/i.test(urlStr)) {
+          urlError.style.display = "block";
+          urlInput.focus();
+          return;
+        }
+        urlError.style.display = "none";
+
+        isSubmittingArg = true;
+        const origBtnText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Отправка...";
+
+        try {
+          const response = await fetch("https://api.web3forms.com/submit", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json"
+            },
+            body: JSON.stringify({
+              access_key: "1d2401fe-f667-4832-ab86-4cdfdd16ed50",
+              subject: "Новый аргумент с сайта",
+              botcheck: false,
+              "Категория ошибки": topicInput.value,
+              "Предложенная цифра": valueStr,
+              "Ссылка на источник": urlStr,
+              "Комментарий": commentInput.value.trim() || "—"
+            })
+          });
+
+          const result = await response.json().catch(() => ({}));
+          if (response.ok && result.success) {
+            lastArgSubmitAt = Date.now();
+            formSuccess.style.display = "block";
+            form.reset();
+            showToast("Аргумент отправлен на проверку");
+          } else {
+            formFail.textContent = "Сервис временно не принял форму. Попробуйте ещё раз чуть позже.";
+            formFail.style.display = "block";
+            showToast("Ошибка отправки формы");
+          }
+        } catch (err) {
+          formFail.textContent = "Ошибка сети: не удалось отправить аргумент. Проверьте интернет и попробуйте снова.";
+          formFail.style.display = "block";
+          showToast("Ошибка сети при отправке");
+        } finally {
+          isSubmittingArg = false;
+          submitBtn.disabled = false;
+          submitBtn.textContent = origBtnText;
+        }
+      });
+
+      // Копирование кошельков
+      document.querySelectorAll(".btn-copy-wallet").forEach(btn => {
+        btn.addEventListener("click", () => {
+          copyToClipboard(btn.dataset.copy, "Скопировано!");
+          btn.classList.add("copied");
+          btn.textContent = "Скопировано!";
+          clearTimeout(btn._copyTimer);
+          btn._copyTimer = setTimeout(() => {
+            btn.classList.remove("copied");
+            btn.textContent = "Скопировать";
+          }, 1800);
+        });
+      });
+
+      renderAll();
+      setInterval(updateLiveCounters, 1000);
+    });
+  </script>
+</body>
+</html>
