@@ -640,6 +640,49 @@
       cursor: pointer;
     }
 
+    /* ПОСТСКРИПТУМ О ЧЕЛОВЕЧЕСКИХ ПОТЕРЯХ (ТОЛЬКО В РЕЖИМЕ WAR) */
+    .human-cost-card {
+      background: rgba(20, 24, 34, 0.92);
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--text-dim);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .human-cost-title {
+      margin: 0;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .human-cost-text {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.48;
+    }
+
+    .human-cost-text strong {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .human-cost-text a {
+      color: var(--text-muted);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      text-decoration-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .human-cost-text a:hover {
+      color: var(--text-primary);
+    }
+
     /* Кнопки действий Экрана 2 */
     .result-actions {
       display: flex;
@@ -1863,7 +1906,7 @@
         `;
       }
 
-      // Сюжетный мостик
+      // Сюжетный мостик / постскриптум о человеческих потерях
       const bridgeWrap = document.getElementById("resultBridgeWrap");
       if (state.mode === "blocks") {
         bridgeWrap.innerHTML = `
@@ -1882,7 +1925,12 @@
         `;
         document.getElementById("btnBridgeJump").addEventListener("click", () => setMode("war"));
       } else {
-        bridgeWrap.innerHTML = "";
+        bridgeWrap.innerHTML = `
+          <div class="human-cost-card">
+            <h3 class="human-cost-title">И в этих ${formatShortRub(total)} нет главного</h3>
+            <p class="human-cost-text">Счётчик считает только деньги из бюджета — без человеческих потерь. По данным на конец 2026 года это <strong>300+ тыс.</strong> поимённо подтверждённых погибших (<a href="https://zona.media/casualties" target="_blank" rel="noopener noreferrer">«Медиазона» / Би-би-си</a>), <strong>~720 тыс.</strong> по оценке смертности с учётом пропавших (<a href="https://zona.media/article/2026/11/23/rosstat-leaks" target="_blank" rel="noopener noreferrer">Росстат</a> / <a href="https://meduza.io/feature/2026/11/23/700-tysyach-pogibshih-voennyh-eto-nasha-novaya-otsenka-rossiyskih-poter-vo-vremya-voyny" target="_blank" rel="noopener noreferrer">«Медуза»</a>) и <strong>более 1,4 млн</strong> убитыми и ранеными в сумме (<a href="https://www.csis.org/analysis/russian-blood-and-treasure-ballooning-costs-putins-war" target="_blank" rel="noopener noreferrer">CSIS</a>) — не считая потерь среди гражданских и с украинской стороны.</p>
+          </div>
+        `;
       }
     }
 
