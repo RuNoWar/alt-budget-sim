@@ -185,9 +185,10 @@
 
     .quiet-footer {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: 14px;
+      gap: 6px 10px;
       padding: 14px 16px 18px;
       margin-top: auto;
       font-size: 0.76rem;
@@ -210,6 +211,23 @@
     .footer-link.debunk {
       color: var(--crimson-text);
       text-decoration-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .inline-repo-link {
+      color: var(--emerald);
+      font-weight: 700;
+      text-underline-offset: 3px;
+    }
+
+    .faq-repo-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.05);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.45;
     }
 
     /* ==========================================================================
@@ -476,6 +494,7 @@
     .badge-fact { background: var(--emerald-bg); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
     .badge-top { background: var(--gold-bg); color: var(--gold); border: 1px solid rgba(245, 184, 65, 0.4); }
     .badge-syn { background: var(--gold); color: #1f1300; }
+    .badge-forecast { background: var(--crimson-bg); color: var(--crimson-text); border: 1px solid var(--crimson-border); }
 
     .story-title {
       margin: 0;
@@ -580,6 +599,16 @@
 
     .leftover-text strong {
       color: var(--crimson-text);
+    }
+
+    .leftover-forecast {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px dashed rgba(254, 202, 202, 0.28);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--crimson-text);
+      opacity: 0.92;
     }
 
     /* СЮЖЕТНЫЙ МОСТИК */
@@ -1202,7 +1231,7 @@
         <div class="hero-counter-box">
           <div id="homeCounter" class="hero-number">135 000 000 000 ₽</div>
           <div id="homeShort" class="hero-short">≈ 135,0 млрд ₽</div>
-          <div id="homeSubtitle" class="hero-subtitle">Прямые траты бюджета на РКН и ТСПУ (2022–2026)</div>
+          <div id="homeSubtitle" class="hero-subtitle">Бюджет РКН/ГРЧЦ и систем фильтрации ТСПУ (2022–2026)</div>
           <div id="homeForecastNote" class="hero-forecast-note"></div>
 
           <div class="forecast-wrap">
@@ -1228,6 +1257,8 @@
           <button class="footer-link debunk open-debunk" type="button">Я уверен, что это ложь!</button>
           <span>·</span>
           <button class="footer-link open-donate" type="button">Поддержать (крипта)</button>
+          <span>·</span>
+          <a class="footer-link" href="https://github.com/RuNoWar/alt-budget-sim" target="_blank" rel="noopener noreferrer">GitHub</a>
         </footer>
       </div>
     </section>
@@ -1263,6 +1294,8 @@
         <button class="footer-link debunk open-debunk" type="button">Я уверен, что это ложь!</button>
         <span>·</span>
         <button class="footer-link open-donate" type="button">Поддержать (крипта)</button>
+        <span>·</span>
+        <a class="footer-link" href="https://github.com/RuNoWar/alt-budget-sim" target="_blank" rel="noopener noreferrer">GitHub</a>
       </footer>
     </section>
 
@@ -1278,7 +1311,7 @@
         </div>
 
         <div class="manual-rem-row">
-          <span class="manual-rem-label">Остаток бюджета:</span>
+          <span id="manualRemLabel" class="manual-rem-label">Остаток бюджета:</span>
           <span id="manualRemaining" class="manual-rem-val">135,0 млрд ₽</span>
         </div>
 
@@ -1370,7 +1403,7 @@
         <button class="modal-close close-modal" data-target="donateModal" type="button">✕</button>
       </div>
       <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0 0 12px;">
-        Проект полностью открытый (Open Source) и работает на бесплатном хостинге за $0. Если хочется поддержать автора:
+        Проект полностью открытый (<a class="inline-repo-link" href="https://github.com/RuNoWar/alt-budget-sim" target="_blank" rel="noopener noreferrer">Open Source на GitHub</a>) и работает на бесплатном хостинге за $0. Если хочется поддержать автора:
       </p>
 
       <div class="wallet-row">
@@ -1410,7 +1443,7 @@
   <script src="data.js"></script>
   <script>
     /* ==========================================================================
-       2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
        ========================================================================== */
     const state = {
       screen: "home",        // "home" | "result" | "manual"
@@ -1427,7 +1460,7 @@
     });
 
     /* ==========================================================================
-       3. УТИЛИТЫ ФОРМАТИРОВАНИЯ, МАТЕМАТИКИ И УМНОЙ ЗАГРУЗКИ КАРТИНОК
+3. УТИЛИТЫ ФОРМАТИРОВАНИЯ, МАТЕМАТИКИ И УМНОЙ ЗАГРУЗКИ КАРТИНОК
        ========================================================================== */
     function formatRub(n) {
       return Math.round(n).toLocaleString("ru-RU") + " ₽";
@@ -1440,6 +1473,12 @@
       if (abs >= 1e9) return sign + (abs / 1e9).toFixed(1).replace(".", ",") + " млрд ₽";
       if (abs >= 1e6) return sign + (abs / 1e6).toFixed(1).replace(".", ",") + " млн ₽";
       return formatRub(n);
+    }
+
+    function getForecastLabel() {
+      if (state.horizonYears <= 0) return "";
+      const yWord = state.horizonYears === 1 ? "год" : (state.horizonYears < 5 ? "года" : "лет");
+      return `+${state.horizonYears} ${yWord}`;
     }
 
     function getBudgetNow(modeId = state.mode) {
@@ -1491,9 +1530,9 @@
     }
 
     /**
-     * Умный загрузчик иллюстраций карточек:
-     * Пробует images/{baseName}.webp -> .png -> .jpg.
-     * Если файла нет — оставляет чистый CSS-градиент без иконок битых картинок.
+- Умный загрузчик иллюстраций карточек:
+- Пробует images/{baseName}.webp -> .png -> .jpg.
+- Если файла нет — оставляет чистый CSS-градиент без иконок битых картинок.
      */
     function loadSmartArt(imgEl, baseName) {
       if (!imgEl || !baseName) return;
@@ -1521,7 +1560,7 @@
     }
 
     /* ==========================================================================
-       4. НАВИГАЦИЯ, СМЕНА РЕЖИМОВ И РУЛЕТКА «ОФИГЕТЬ!»
+4. НАВИГАЦИЯ, СМЕНА РЕЖИМОВ И РУЛЕТКА «ОФИГЕТЬ!»
        ========================================================================== */
     function setScreen(name) {
       state.screen = name;
@@ -1590,7 +1629,7 @@
     }
 
     /* ==========================================================================
-       5. РАСЧЁТ КРАСНОЙ КАРТОЧКИ «СДАЧА» (ОБЩАЯ ДЛЯ АВТО И РУЧНОГО РЕЖИМОВ)
+5. РАСЧЁТ КРАСНОЙ КАРТОЧКИ «СДАЧА» (ОБЩАЯ ДЛЯ АВТО И РУЧНОГО РЕЖИМОВ)
        ========================================================================== */
     function buildLeftoverData() {
       const { total } = getBudgetNow();
@@ -1619,28 +1658,56 @@
         const title = state.resultSource === "auto"
           ? `🔥 И это всего ${pct}% суммы!`
           : `🔥 Осталось ещё ${remStr}!`;
+        const sharePrefix = (state.resultSource === "auto" && pct < 100)
+          ? `🔥 И это всего ${pct}% суммы — на сдачу остаётся ${remStr}`
+          : `🔥 На сдачу остаётся ещё ${remStr}`;
         return {
           title,
           html: `На сдачу остаётся ещё <strong>${remStr}</strong>. Это по <strong>~${perPerson}</strong> на руки каждому жителю России, включая младенцев — или <strong>~${perFamily}</strong> каждой семье.`,
-          shareLine: `🔥 И это всего ${pct}% суммы — на сдачу остаётся ${remStr} (~${perFamily} каждой семье)!`
+          shareLine: `${sharePrefix} (~${perFamily} каждой семье)!`
         };
       }
 
-      // Режим "blocks" — бытовой остаток в скорых и сельских школах
-      const ambulances = Math.floor(rem / AMBULANCE_COST).toLocaleString("ru-RU");
-      const schools = Math.floor(rem / RURAL_SCHOOL_COST).toLocaleString("ru-RU");
+      // Режим "blocks" — бытовой остаток в скорых и сельских школах (без "~0")
+      const ambulancesNum = Math.floor(rem / AMBULANCE_COST);
+      const schoolsNum = Math.floor(rem / RURAL_SCHOOL_COST);
+      const ambulances = ambulancesNum.toLocaleString("ru-RU");
+      const schools = schoolsNum.toLocaleString("ru-RU");
       const title = state.resultSource === "auto"
         ? `🔥 И это всего ${pct}% прямых трат на блокировки!`
         : `🔥 Осталось ещё ${remStr}!`;
+
+      if (schoolsNum >= 1) {
+        const sharePrefix = (state.resultSource === "auto" && pct < 100)
+          ? `🔥 И это всего ${pct}% прямых трат на блокировки — на сдачу остаётся ${remStr}`
+          : `🔥 На сдачу остаётся ещё ${remStr}`;
+        return {
+          title,
+          html: `На сдачу остаётся ещё <strong>${remStr}</strong> — этого хватит ещё на <strong>~${ambulances} новых машин скорой помощи</strong> (по 8 млн ₽) или <strong>~${schools} полностью отремонтированных сельских школ</strong> (по 150 млн ₽).`,
+          shareLine: `${sharePrefix} (~${ambulances} скорых или ~${schools} сельских школ)!`
+        };
+      }
+
+      if (ambulancesNum >= 1) {
+        const sharePrefix = (state.resultSource === "auto" && pct < 100)
+          ? `🔥 И это всего ${pct}% прямых трат на блокировки — на сдачу остаётся ${remStr}`
+          : `🔥 На сдачу остаётся ещё ${remStr}`;
+        return {
+          title,
+          html: `На сдачу остаётся ещё <strong>${remStr}</strong> — этого хватит ещё на <strong>~${ambulances} новых машин скорой помощи</strong> (по 8 млн ₽).`,
+          shareLine: `${sharePrefix} (~${ambulances} новых скорых)!`
+        };
+      }
+
       return {
         title,
-        html: `На сдачу остаётся ещё <strong>${remStr}</strong> — этого хватит ещё на <strong>~${ambulances} новых машин скорой помощи</strong> (по 8 млн ₽) или <strong>~${schools} полностью отремонтированных сельских школ</strong> (по 150 млн ₽).`,
-        shareLine: `🔥 И это всего ${pct}% прямых трат на блокировки — на сдачу остаётся ${remStr} (~${ambulances} скорых или ~${schools} сельских школ)!`
+        html: `На сдачу остаётся ещё <strong>${remStr}</strong> — бюджет распределён почти до рубля.`,
+        shareLine: `🔥 Бюджет на блокировки распределён почти полностью — на сдачу остаётся ${remStr}!`
       };
     }
 
     /* ==========================================================================
-       6. РЕНДЕРИНГ ЭКРАНОВ
+6. РЕНДЕРИНГ ЭКРАНОВ
        ========================================================================== */
     function syncModeTabs() {
       document.querySelectorAll(".mode-tab").forEach(btn => {
@@ -1653,6 +1720,7 @@
       const { total, forecastAdd } = getBudgetNow();
       const spent = getSpentTotal();
       const rem = total - spent;
+      const forecastLabel = getForecastLabel();
 
       // Экран 1
       const homeNum = document.getElementById("homeCounter");
@@ -1673,10 +1741,15 @@
       document.getElementById("btnWow").classList.toggle("war-accent", state.mode === "war");
 
       // Экран 3
+      const remLabelEl = document.getElementById("manualRemLabel");
       const remEl = document.getElementById("manualRemaining");
       const fillEl = document.getElementById("manualProgressFill");
       const hintEl = document.getElementById("deficitHint");
       const isDeficit = rem < 0;
+
+      remLabelEl.textContent = forecastLabel
+        ? `Остаток бюджета (прогноз ${forecastLabel}):`
+        : "Остаток бюджета:";
 
       remEl.textContent = isDeficit ? `Дефицит ${formatShortRub(Math.abs(rem))}` : formatShortRub(rem);
       remEl.classList.toggle("is-deficit", isDeficit);
@@ -1691,6 +1764,8 @@
       const checked = getCheckedSlots();
       const all8Top = checked.length === SLOTS.length && checked.every(s => state.selections[s.id].top);
       const anyTop = checked.some(s => state.selections[s.id].top);
+      const forecastLabel = getForecastLabel();
+      const { total } = getBudgetNow();
 
       // Определяем активные синергии и обложку
       const activeSyns = SYNERGIES.filter(syn =>
@@ -1751,6 +1826,7 @@
                 <span class="badge badge-fact">Смета / факт</span>
                 ${(activeSyns.length > 0 || all8Top) ? `<span class="badge badge-syn">★ Синергия</span>` : ""}
                 ${anyTop ? `<span class="badge badge-top">Режим ТОП</span>` : ""}
+                ${forecastLabel ? `<span class="badge badge-forecast">Прогноз ${forecastLabel}</span>` : ""}
               </div>
               <h2 class="story-title">${headline}</h2>
             </div>
@@ -1765,11 +1841,16 @@
       // Красная карточка «СДАЧА»
       const leftover = buildLeftoverData();
       const leftoverWrap = document.getElementById("resultLeftoverWrap");
+      const forecastNoteHtml = forecastLabel
+        ? `<div class="leftover-forecast">С учётом прогноза на ${forecastLabel} (всего в бюджете ${formatShortRub(total)})</div>`
+        : "";
+
       if (leftover) {
         leftoverWrap.innerHTML = `
           <div class="leftover-card">
             <h3 class="leftover-title">${leftover.title}</h3>
             <p class="leftover-text">${leftover.html}</p>
+            ${forecastNoteHtml}
           </div>
         `;
       } else {
@@ -1777,6 +1858,7 @@
           <div class="leftover-card">
             <h3 class="leftover-title">⚠️ Бюджета этого режима не хватило!</h3>
             <p class="leftover-text">Ваша сборка превышает доступную сумму. Переключите вкладку выше или скорректируйте пункты в ручном режиме.</p>
+            ${forecastNoteHtml}
           </div>
         `;
       }
@@ -1860,7 +1942,7 @@
     }
 
     /* ==========================================================================
-       7. ИНИЦИАЛИЗАЦИЯ СОБЫТИЙ
+7. ИНИЦИАЛИЗАЦИЯ СОБЫТИЙ
        ========================================================================== */
     function initDebunkFaq() {
       const wrap = document.getElementById("tabFaq");
@@ -1880,6 +1962,11 @@
         el.querySelector(".acc-trigger").addEventListener("click", () => el.classList.toggle("open"));
         wrap.appendChild(el);
       });
+
+      const repoBox = document.createElement("div");
+      repoBox.className = "faq-repo-box";
+      repoBox.innerHTML = `Открытый код, формулы, таблица цифр (<code>data.js</code>) и прямые ссылки на источники: <a class="inline-repo-link" href="https://github.com/RuNoWar/alt-budget-sim" target="_blank" rel="noopener noreferrer">GitHub (RuNoWar/alt-budget-sim)</a>`;
+      wrap.appendChild(repoBox);
     }
 
     document.addEventListener("DOMContentLoaded", () => {
@@ -1913,13 +2000,17 @@
         setScreen("result");
       });
 
-      // Поделиться (готовый текст для Telegram с красной сдачей)
+      // Поделиться (готовый текст для Telegram с красной сдачей и горизонтом прогноза)
       document.getElementById("btnShare").addEventListener("click", () => {
         const checked = getCheckedSlots();
         const m = MODES[state.mode];
         const leftover = buildLeftoverData();
+        const forecastLabel = getForecastLabel();
+        const modeTitle = forecastLabel
+          ? `${m.label}, прогноз ${forecastLabel}`
+          : m.label;
         const lines = [
-          `Куда могли пойти эти деньги? (${m.label})`,
+          `Куда могли пойти эти деньги? (${modeTitle})`,
           ...checked.map(s => `• ${s.icon} ${s.modes[state.mode].title}${state.selections[s.id].top ? " [ТОП]" : ""}`),
           ""
         ];
