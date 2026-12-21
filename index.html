@@ -83,7 +83,7 @@
       font-family: inherit;
     }
 
-    /* Центрированный мобильный контейнер (на ПК — аккуратная колонка 460px) */
+    /* Центрированный мобильный контейнер (на ПК — аккуратная карточка 580px) */
     .app-shell {
       width: 100%;
       max-width: 460px;
@@ -93,7 +93,7 @@
       position: relative;
       display: flex;
       flex-direction: column;
-      overflow-x: hidden;
+      overflow-x: clip;
       box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
     }
 
@@ -835,18 +835,6 @@
       color: #a7f3d0;
     }
 
-    .btn-ghost-back {
-      width: 100%;
-      padding: 10px;
-      border-radius: var(--radius-sm);
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 0.82rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
     /* ==========================================================================
        ЭКРАН 3: РУЧНОЙ РЕЖИМ (8 МУТИРУЮЩИХ ЧЕКБОКСОВ)
        ========================================================================== */
@@ -1364,21 +1352,93 @@
     .toast.show { transform: translateX(-50%) translateY(0); }
 
     /* ==========================================================================
-       МЯГКАЯ АДАПТАЦИЯ ПОД ПК (ОТ 900px) И HOVER-ЭФФЕКТЫ
+       АДАПТАЦИЯ ПОД ПК (ОТ 900px): ЦЕНТРИРОВАННАЯ КАРТОЧКА + МЯГКИЙ ФОН
        ========================================================================== */
     @media (min-width: 900px) {
+      body {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        padding: 28px 20px;
+        background:
+          radial-gradient(ellipse 75% 48% at 50% -8%, rgba(16, 185, 129, 0.11), transparent 64%),
+          radial-gradient(ellipse 55% 42% at 82% 108%, rgba(239, 68, 68, 0.08), transparent 60%),
+          radial-gradient(ellipse 50% 40% at 15% 95%, rgba(56, 189, 248, 0.05), transparent 60%),
+          #07090f;
+        background-attachment: fixed;
+      }
+
       .app-shell {
+        min-height: auto;
+        margin: auto;
+        border: 1px solid rgba(54, 64, 87, 0.85);
+        border-radius: 24px;
+        box-shadow:
+          0 28px 90px rgba(0, 0, 0, 0.75),
+          0 0 0 1px rgba(255, 255, 255, 0.03) inset;
         transition: max-width 0.2s ease;
       }
 
       .app-shell.is-wide {
         max-width: 580px;
       }
+
+      .home-wrap {
+        padding: 26px 28px 10px;
+        gap: 18px;
+        justify-content: flex-start;
+      }
+
+      .home-wrap .quiet-footer {
+        margin-top: 6px;
+        padding: 12px 0 14px;
+        border-top: 1px solid rgba(37, 43, 59, 0.75);
+      }
+
+      .sticky-header {
+        border-radius: 24px 24px 0 0;
+        padding: 12px 18px;
+      }
+
+      .result-body {
+        padding: 16px 18px 10px;
+      }
+
+      .slots-list {
+        padding: 14px 16px 104px;
+      }
+
+      .manual-sticky-bottom {
+        bottom: 16px;
+        border: 1px solid var(--border-strong);
+        border-radius: 16px;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      }
+
+      .modal-backdrop {
+        align-items: center;
+        padding: 20px;
+      }
+
+      .modal-sheet {
+        border: 1px solid var(--border-strong);
+        border-radius: 22px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+      }
     }
 
     @media (hover: hover) {
       .btn-outline:not(:disabled):hover {
         filter: brightness(1.12);
+      }
+
+      .btn-wow:hover {
+        filter: brightness(1.05);
+      }
+
+      .btn-manual-secondary:hover {
+        background: var(--bg-elevated);
+        border-color: var(--text-muted);
       }
 
       #screenManual .slot-card:hover {
@@ -2205,6 +2265,28 @@
       };
     }
 
+    function getContextNote(total) {
+      if (state.mode === "blocks") {
+        return {
+          isBridge: true,
+          cardText: "И это всего ~4% от реальных потерь экономики из-за блокировок (3,35 трлн ₽) — и меньше 0,3% от военного бюджета (48,6 трлн ₽).",
+          shareLine: "📉 При этом прямые траты на РКН/ТСПУ — всего ~4% от реальных потерь экономики из-за шатдаунов (3,35 трлн ₽)."
+        };
+      }
+      if (state.mode === "losses") {
+        return {
+          isBridge: true,
+          cardText: "И даже 3,35 трлн ₽ — это меньше 7% от военного бюджета (48,6 трлн ₽ за 2022–2026 гг.).",
+          shareLine: "📉 И даже 3,35 трлн ₽ — это меньше 7% от военного бюджета (48,6 трлн ₽)."
+        };
+      }
+      return {
+        isBridge: false,
+        cardText: `И в этих ${formatShortRub(total)} нет человеческих потерь: 300+ тыс. поимённо подтверждённых погибших («Медиазона»/Би-би-си), ~720 тыс. с учётом пропавших (Росстат/«Медуза») и 1,4+ млн убитыми и ранеными (CSIS).`,
+        shareLine: `🕯 И это без человеческих потерь: 300+ тыс. подтверждённых погибших и 1,4+ млн убитыми и ранеными.`
+      };
+    }
+
     function getResultViewData() {
       const checked = getCheckedSlots();
       const all8Top = checked.length === SLOTS.length && checked.every(s => state.selections[s.id].top);
@@ -2254,14 +2336,17 @@
         artIcon,
         headline,
         leadText,
-        leftover: buildLeftoverData()
+        leftover: buildLeftoverData(),
+        contextNote: getContextNote(total)
       };
     }
 
     function buildShareText(includeUrl = true) {
       const checked = getCheckedSlots();
       const m = MODES[state.mode];
+      const { total } = getBudgetNow();
       const leftover = buildLeftoverData();
+      const ctxNote = getContextNote(total);
       const forecastLabel = getForecastLabel();
       const modeTitle = forecastLabel ? `${m.label}, прогноз ${forecastLabel}` : m.label;
       const lines = [
@@ -2270,7 +2355,13 @@
         ""
       ];
       if (leftover) lines.push(leftover.shareLine);
-      if (includeUrl) lines.push("", getPublicUrl());
+      if (ctxNote && ctxNote.shareLine) lines.push(ctxNote.shareLine);
+      lines.push("");
+      if (includeUrl) {
+        lines.push(`👉 А что сможешь построить ты? Собери свой бюджет: ${getPublicUrl()}`);
+      } else {
+        lines.push("👉 А что сможешь построить ты? Собери свой бюджет 👇");
+      }
       return lines.join("\n");
     }
 
@@ -2340,20 +2431,20 @@
       // 2. Верхняя строка
       ctx.fillStyle = "#ef4444";
       ctx.beginPath();
-      ctx.arc(PAD + 8, 56, 7, 0, Math.PI * 2);
+      ctx.arc(PAD + 8, 54, 7, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.font = `800 22px ${FONT}`;
       ctx.fillStyle = "#94a3b8";
       ctx.textBaseline = "middle";
-      ctx.fillText("КУДА МОГЛИ ПОЙТИ ЭТИ ДЕНЬГИ?", PAD + 26, 56);
+      ctx.fillText("КУДА МОГЛИ ПОЙТИ ЭТИ ДЕНЬГИ?", PAD + 26, 54);
 
       const modePill = data.forecastLabel
         ? `${MODES[state.mode].label} · ${data.forecastLabel}`
         : MODES[state.mode].label;
       ctx.font = `800 20px ${FONT}`;
       const pillW = ctx.measureText(modePill).width + 32;
-      roundRectPath(ctx, W - PAD - pillW, 36, pillW, 40, 20);
+      roundRectPath(ctx, W - PAD - pillW, 34, pillW, 40, 20);
       ctx.fillStyle = state.mode === "war" ? "#2b1115" : "#1b2130";
       ctx.fill();
       ctx.strokeStyle = state.mode === "war" ? "#991b1b" : "#364057";
@@ -2361,12 +2452,12 @@
       ctx.stroke();
       ctx.fillStyle = state.mode === "war" ? "#fecaca" : "#f1f5f9";
       ctx.textAlign = "center";
-      ctx.fillText(modePill, W - PAD - pillW / 2, 56);
+      ctx.fillText(modePill, W - PAD - pillW / 2, 54);
       ctx.textAlign = "left";
 
       // 3. Главный баннер
-      const bannerY = 98;
-      const bannerH = isStory ? 440 : 300;
+      const bannerY = 92;
+      const bannerH = isStory ? 440 : 262;
       ctx.save();
       roundRectPath(ctx, PAD, bannerY, CW, bannerH, 26);
       ctx.clip();
@@ -2410,12 +2501,11 @@
       ctx.fillStyle = scrim;
       ctx.fillRect(PAD, bannerY, CW, bannerH);
 
-      // Заголовок и бейджи на баннере
-      const titleSize = isStory ? 44 : 38;
+      const titleSize = isStory ? 44 : 36;
       ctx.font = `900 ${titleSize}px ${FONT}`;
       const titleLines = wrapCanvasLines(ctx, data.headline, CW - 56, 2);
-      const titleBlockH = titleLines.length * (titleSize + 8);
-      const titleStartY = bannerY + bannerH - 26 - titleBlockH;
+      const titleBlockH = titleLines.length * (titleSize + 7);
+      const titleStartY = bannerY + bannerH - 22 - titleBlockH;
 
       const badges = [{ text: "СМЕТА / ФАКТ", bg: "rgba(16, 185, 129, 0.22)", fg: "#6ee7b7" }];
       if (data.activeSyns.length > 0 || data.all8Top) badges.push({ text: "★ СИНЕРГИЯ", bg: "#f5b841", fg: "#1f1300" });
@@ -2423,7 +2513,7 @@
       if (data.forecastLabel) badges.push({ text: `ПРОГНОЗ ${data.forecastLabel.toUpperCase()}`, bg: "#2b1115", fg: "#fecaca" });
 
       let bx = PAD + 28;
-      const by = titleStartY - 40;
+      const by = titleStartY - 38;
       ctx.font = `800 17px ${FONT}`;
       badges.forEach(b => {
         const bw = ctx.measureText(b.text).width + 22;
@@ -2442,7 +2532,7 @@
       ctx.fillStyle = "#ffffff";
       ctx.textBaseline = "top";
       titleLines.forEach((line, idx) => {
-        ctx.fillText(line, PAD + 28, titleStartY + idx * (titleSize + 8));
+        ctx.fillText(line, PAD + 28, titleStartY + idx * (titleSize + 7));
       });
       ctx.restore();
 
@@ -2451,26 +2541,26 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      let curY = bannerY + bannerH + (isStory ? 26 : 18);
+      let curY = bannerY + bannerH + (isStory ? 24 : 16);
 
-      // 4. Подводка (на сторис или если пунктов <= 4)
+      // 4. Подводка
       if (isStory || data.checked.length <= 4) {
-        ctx.font = `500 ${isStory ? 25 : 22}px ${FONT}`;
+        ctx.font = `500 ${isStory ? 25 : 21}px ${FONT}`;
         ctx.fillStyle = "#cbd5e1";
         ctx.textBaseline = "top";
         const leadLines = wrapCanvasLines(ctx, data.leadText, CW - 8, 2);
         leadLines.forEach((line, idx) => {
-          ctx.fillText(line, PAD + 4, curY + idx * (isStory ? 34 : 29));
+          ctx.fillText(line, PAD + 4, curY + idx * (isStory ? 34 : 27));
         });
-        curY += leadLines.length * (isStory ? 34 : 29) + (isStory ? 22 : 16);
+        curY += leadLines.length * (isStory ? 34 : 27) + (isStory ? 22 : 14);
       }
 
-      // 5. Выбранные пункты (1 колонка для <=4, 2 колонки для 5..8)
+      // 5. Выбранные пункты (динамическая высота для <=4, 2 колонки для 5..8)
       const useTwoCols = data.checked.length > 4;
-      const gap = 14;
+      const gap = isStory ? 14 : 11;
       if (useTwoCols) {
         const colW = (CW - gap) / 2;
-        const cardH = isStory ? 132 : 96;
+        const cardH = isStory ? 132 : 88;
         data.checked.forEach((s, idx) => {
           const col = idx % 2;
           const row = Math.floor(idx / 2);
@@ -2487,24 +2577,50 @@
           ctx.lineWidth = 1.5;
           ctx.stroke();
 
-          ctx.font = `700 ${isStory ? 21 : 19}px ${FONT}`;
+          ctx.font = `700 ${isStory ? 21 : 18}px ${FONT}`;
           ctx.fillStyle = "#f1f5f9";
           ctx.textBaseline = "top";
-          const tLines = wrapCanvasLines(ctx, `${s.icon} ${md.title}`, colW - 28, 2);
-          tLines.forEach((l, li) => ctx.fillText(l, x + 14, y + 12 + li * (isStory ? 26 : 23)));
+          const tLines = wrapCanvasLines(ctx, `${s.icon} ${md.title}`, colW - 26, 2);
+          tLines.forEach((l, li) => ctx.fillText(l, x + 13, y + 11 + li * (isStory ? 26 : 21)));
 
-          ctx.font = `800 ${isStory ? 20 : 18}px ${MONO}`;
+          ctx.font = `800 ${isStory ? 20 : 17}px ${MONO}`;
           ctx.fillStyle = sel.top ? "#f5b841" : "#10b981";
-          ctx.fillText(sel.top ? `${price} · ★ ТОП` : price, x + 14, y + cardH - (isStory ? 34 : 28));
+          ctx.fillText(sel.top ? `${price} · ★ ТОП` : price, x + 13, y + cardH - (isStory ? 34 : 26));
         });
         const rows = Math.ceil(data.checked.length / 2);
-        curY += rows * cardH + (rows - 1) * gap + (isStory ? 24 : 16);
+        curY += rows * cardH + (rows - 1) * gap + (isStory ? 22 : 14);
       } else {
-        const cardH = isStory ? (data.checked.length <= 2 ? 176 : 138) : (data.checked.length <= 2 ? 130 : 102);
+        const showTopForecast = isStory || data.checked.length <= 2;
+        const titleFont = isStory ? 25 : 21;
+        const impFont = isStory ? 21 : 18;
+        const topFont = isStory ? 20 : 17;
+
         data.checked.forEach(s => {
           const sel = state.selections[s.id];
           const md = s.modes[state.mode];
           const price = formatShortRub(sel.top ? md.top : md.base);
+          const priceText = sel.top ? `★ ${price}` : price;
+
+          ctx.font = `800 ${isStory ? 23 : 20}px ${MONO}`;
+          const priceW = ctx.measureText(priceText).width;
+
+          ctx.font = `700 ${titleFont}px ${FONT}`;
+          const tLines = wrapCanvasLines(ctx, `${s.icon} ${md.title}`, CW - priceW - 60, 2);
+
+          ctx.font = `400 ${impFont}px ${FONT}`;
+          const impLines = wrapCanvasLines(ctx, md.impact, CW - 44, isStory ? 2 : 1);
+
+          let topLines = [];
+          if (sel.top && showTopForecast) {
+            ctx.font = `500 ${topFont}px ${FONT}`;
+            topLines = wrapCanvasLines(ctx, `★ ТОП (5–10 лет): ${md.topForecast}`, CW - 44, isStory ? 2 : 1);
+          }
+
+          const padY = isStory ? 18 : 13;
+          let cardH = padY + tLines.length * (titleFont + 5) + 7 + impLines.length * (impFont + 5) + padY;
+          if (topLines.length > 0) {
+            cardH += 14 + topLines.length * (topFont + 5);
+          }
 
           roundRectPath(ctx, PAD, curY, CW, cardH, 18);
           ctx.fillStyle = sel.top ? "rgba(245, 184, 65, 0.07)" : "#141822";
@@ -2513,29 +2629,53 @@
           ctx.lineWidth = 1.5;
           ctx.stroke();
 
-          ctx.font = `800 ${isStory ? 24 : 21}px ${MONO}`;
-          const priceText = sel.top ? `★ ${price}` : price;
-          const priceW = ctx.measureText(priceText).width;
+          ctx.font = `800 ${isStory ? 23 : 20}px ${MONO}`;
           ctx.fillStyle = sel.top ? "#f5b841" : "#10b981";
           ctx.textBaseline = "top";
           ctx.textAlign = "right";
-          ctx.fillText(priceText, PAD + CW - 22, curY + 16);
+          ctx.fillText(priceText, PAD + CW - 22, curY + padY);
           ctx.textAlign = "left";
 
-          ctx.font = `700 ${isStory ? 25 : 22}px ${FONT}`;
+          let iy = curY + padY;
+          ctx.font = `700 ${titleFont}px ${FONT}`;
           ctx.fillStyle = "#f1f5f9";
-          const tLines = wrapCanvasLines(ctx, `${s.icon} ${md.title}`, CW - priceW - 60, 2);
-          tLines.forEach((l, li) => ctx.fillText(l, PAD + 22, curY + 16 + li * (isStory ? 30 : 26)));
+          tLines.forEach(l => {
+            ctx.fillText(l, PAD + 22, iy);
+            iy += titleFont + 5;
+          });
 
-          const impY = curY + 16 + tLines.length * (isStory ? 30 : 26) + 8;
-          ctx.font = `400 ${isStory ? 21 : 18}px ${FONT}`;
+          iy += 7;
+          ctx.font = `400 ${impFont}px ${FONT}`;
           ctx.fillStyle = "#94a3b8";
-          const impLines = wrapCanvasLines(ctx, md.impact, CW - 44, isStory ? 2 : 1);
-          impLines.forEach((l, li) => ctx.fillText(l, PAD + 22, impY + li * 26));
+          impLines.forEach(l => {
+            ctx.fillText(l, PAD + 22, iy);
+            iy += impFont + 5;
+          });
+
+          if (topLines.length > 0) {
+            iy += 6;
+            ctx.save();
+            ctx.setLineDash([6, 6]);
+            ctx.strokeStyle = "rgba(245, 184, 65, 0.3)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(PAD + 22, iy);
+            ctx.lineTo(PAD + CW - 22, iy);
+            ctx.stroke();
+            ctx.restore();
+            iy += 8;
+
+            ctx.font = `500 ${topFont}px ${FONT}`;
+            ctx.fillStyle = "#fde68a";
+            topLines.forEach(l => {
+              ctx.fillText(l, PAD + 22, iy);
+              iy += topFont + 5;
+            });
+          }
 
           curY += cardH + gap;
         });
-        curY += isStory ? 12 : 4;
+        curY += isStory ? 8 : 3;
       }
 
       // 6. Красная карточка «Сдача»
@@ -2545,15 +2685,16 @@
         ? stripHtml(data.leftover.html)
         : "Ваша сборка превышает доступную сумму этого режима.";
 
-      const loTitleSize = isStory ? 31 : 26;
-      const loBodySize = isStory ? 25 : 21;
+      const loTitleSize = isStory ? 31 : 25;
+      const loBodySize = isStory ? 24 : 19.5;
       ctx.font = `900 ${loTitleSize}px ${FONT}`;
       const loTitleLines = wrapCanvasLines(ctx, loTitle, CW - 48, 2);
       ctx.font = `500 ${loBodySize}px ${FONT}`;
       const loBodyLines = wrapCanvasLines(ctx, loBody, CW - 48, 4);
 
-      const loExtraH = data.forecastLabel ? 36 : 0;
-      const loH = 26 + loTitleLines.length * (loTitleSize + 6) + 10 + loBodyLines.length * (loBodySize + 8) + loExtraH + 22;
+      const loExtraH = data.forecastLabel ? 32 : 0;
+      const loPadY = isStory ? 24 : 18;
+      const loH = loPadY + loTitleLines.length * (loTitleSize + 5) + 8 + loBodyLines.length * (loBodySize + 7) + loExtraH + loPadY - 4;
 
       roundRectPath(ctx, PAD, curY, CW, loH, 22);
       ctx.fillStyle = "#2b1115";
@@ -2562,74 +2703,111 @@
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      let ly = curY + 24;
+      let ly = curY + loPadY;
       ctx.font = `900 ${loTitleSize}px ${FONT}`;
       ctx.fillStyle = "#fecaca";
       ctx.textBaseline = "top";
       loTitleLines.forEach(l => {
         ctx.fillText(l, PAD + 24, ly);
-        ly += loTitleSize + 6;
+        ly += loTitleSize + 5;
       });
 
-      ly += 10;
+      ly += 8;
       ctx.font = `500 ${loBodySize}px ${FONT}`;
       ctx.fillStyle = "#ffffff";
       loBodyLines.forEach(l => {
         ctx.fillText(l, PAD + 24, ly);
-        ly += loBodySize + 8;
+        ly += loBodySize + 7;
       });
 
       if (data.forecastLabel) {
-        ly += 8;
-        ctx.font = `700 ${isStory ? 20 : 17}px ${FONT}`;
+        ly += 6;
+        ctx.font = `700 ${isStory ? 20 : 16}px ${FONT}`;
         ctx.fillStyle = "#fecaca";
         ctx.fillText(`С учётом прогноза на ${data.forecastLabel} (всего в бюджете ${formatShortRub(data.total)})`, PAD + 24, ly);
       }
 
       curY += loH + (isStory ? 20 : 14);
 
-      // 7. Постскриптум о человеческих потерях (в режиме war, если помещается над футером)
-      const footerTop = H - 84;
-      if (state.mode === "war" && curY + 95 < footerTop) {
-        const hcText = `И в этих ${formatShortRub(data.total)} нет человеческих потерь: 300+ тыс. поимённо подтверждённых погибших («Медиазона»/Би-би-си), ~720 тыс. с учётом пропавших (Росстат/«Медуза») и 1,4+ млн убитыми и ранеными (CSIS).`;
-        const hcSize = isStory ? 21 : 17;
-        ctx.font = `500 ${hcSize}px ${FONT}`;
-        const hcLines = wrapCanvasLines(ctx, hcText, CW - 44, isStory ? 4 : 3);
-        const hcH = 22 + hcLines.length * (hcSize + 7) + 16;
-        if (curY + hcH < footerTop) {
-          roundRectPath(ctx, PAD, curY, CW, hcH, 16);
-          ctx.fillStyle = "#141822";
+      // 7. Контекст-мостик («всего ~4%...» / «меньше 7%...» / человеческие потери)
+      const footerLineY = H - 72;
+      const ctaH = isStory ? 84 : 68;
+      const ctaBottomMargin = isStory ? 24 : 16;
+      const ctaMaxTop = footerLineY - ctaH - ctaBottomMargin;
+
+      if (data.contextNote && data.contextNote.cardText) {
+        const noteSize = isStory ? 22 : 18;
+        ctx.font = `600 ${noteSize}px ${FONT}`;
+        const noteLines = wrapCanvasLines(ctx, data.contextNote.cardText, CW - 48, isStory ? 4 : 3);
+        const notePadY = isStory ? 20 : 14;
+        const noteH = notePadY * 2 + noteLines.length * (noteSize + 7) - 5;
+
+        if (curY + noteH <= ctaMaxTop - 10) {
+          roundRectPath(ctx, PAD, curY, CW, noteH, 16);
+          ctx.fillStyle = data.contextNote.isBridge ? "#1b2130" : "#141822";
           ctx.fill();
-          ctx.strokeStyle = "#364057";
-          ctx.lineWidth = 1.5;
+          ctx.save();
+          if (data.contextNote.isBridge) ctx.setLineDash([8, 6]);
+          ctx.strokeStyle = data.contextNote.isBridge ? "rgba(245, 184, 65, 0.55)" : "#364057";
+          ctx.lineWidth = 1.8;
           ctx.stroke();
+          ctx.restore();
 
-          ctx.fillStyle = "#64748b";
-          ctx.fillRect(PAD, curY + 12, 4, hcH - 24);
+          if (!data.contextNote.isBridge) {
+            ctx.fillStyle = "#64748b";
+            ctx.fillRect(PAD, curY + 12, 4, noteH - 24);
+          }
 
-          ctx.fillStyle = "#94a3b8";
+          ctx.font = `600 ${noteSize}px ${FONT}`;
+          ctx.fillStyle = data.contextNote.isBridge ? "#fde68a" : "#94a3b8";
           ctx.textBaseline = "top";
-          hcLines.forEach((l, li) => ctx.fillText(l, PAD + 22, curY + 18 + li * (hcSize + 7)));
+          noteLines.forEach((l, li) => ctx.fillText(l, PAD + 24, curY + notePadY + li * (noteSize + 7)));
+          curY += noteH + 14;
         }
       }
 
-      // 8. Нижний колонтитул
+      // 8. Приглашение «А что сможешь построить ты?»
+      if (curY <= ctaMaxTop) {
+        const ctaY = ctaMaxTop;
+        roundRectPath(ctx, PAD, ctaY, CW, ctaH, 18);
+        const ctaGrad = ctx.createLinearGradient(PAD, ctaY, PAD + CW, ctaY);
+        ctaGrad.addColorStop(0, "rgba(16, 185, 129, 0.18)");
+        ctaGrad.addColorStop(1, "rgba(16, 185, 129, 0.08)");
+        ctx.fillStyle = ctaGrad;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(16, 185, 129, 0.5)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.textBaseline = "middle";
+        ctx.font = `800 ${isStory ? 26 : 22}px ${FONT}`;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText("А что сможешь построить ты?", PAD + 24, ctaY + ctaH / 2);
+
+        ctx.font = `800 ${isStory ? 22 : 19}px ${MONO}`;
+        ctx.fillStyle = "#6ee7b7";
+        ctx.textAlign = "right";
+        ctx.fillText("Собери свой бюджет →", PAD + CW - 24, ctaY + ctaH / 2);
+        ctx.textAlign = "left";
+      }
+
+      // 9. Нижний колонтитул
       ctx.strokeStyle = "#252b3b";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(PAD, H - 72);
-      ctx.lineTo(W - PAD, H - 72);
+      ctx.moveTo(PAD, footerLineY);
+      ctx.lineTo(W - PAD, footerLineY);
       ctx.stroke();
 
       ctx.textBaseline = "middle";
       ctx.font = `800 24px ${MONO}`;
       ctx.fillStyle = "#10b981";
-      ctx.fillText("alt-budget-sim.pages.dev", PAD, H - 38);
+      ctx.fillText("alt-budget-sim.pages.dev", PAD, H - 36);
 
       ctx.font = `600 20px ${FONT}`;
       ctx.fillStyle = "#64748b";
       ctx.textAlign = "right";
-      ctx.fillText("Без трекеров · Открытый код · GitHub", W - PAD, H - 38);
+      ctx.fillText("Без трекеров · Открытый код · GitHub", W - PAD, H - 36);
       ctx.textAlign = "left";
 
       return canvas;
